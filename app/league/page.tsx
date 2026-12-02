@@ -1,4 +1,6 @@
-import { getGames, getLeagueConfig, getLeagueSnapshot, getPlayers, type LeagueSnapshot } from "@/lib/data";
+import Link from "next/link";
+import { getGames, getLeagueConfig, getPlayers, getSnapshotFor, type LeagueSnapshot } from "@/lib/data";
+import { SQUARES, squareName, squareNumber } from "@/lib/squares";
 import { isUnlocked } from "@/lib/auth";
 import { TIMEZONE, type LeagueConfig } from "@/lib/config";
 import { RESULT_STYLE } from "@/components/GameCard";
@@ -9,32 +11,73 @@ import LuckyCharms from "./LuckyCharms";
 const heading = "text-sm font-semibold uppercase tracking-wide text-muted";
 const short = (team: string) => team.split(",")[0].slice(0, 3);
 
-export default async function LeaguePage() {
-  const [league, unlocked, config, games, players] = await Promise.all([
-    getLeagueSnapshot(),
+export default async function LeaguePage({ searchParams }: PageProps<"/league">) {
+  const config = await getLeagueConfig();
+  const current = squareNumber(config.season) ?? 1;
+  const { sq } = await searchParams;
+  const asked = Number(Array.isArray(sq) ? sq[0] : sq);
+  const selected = (SQUARES as readonly number[]).includes(asked) ? asked : current;
+  const season = selected === current ? config.season : squareName(config.season, selected);
+
+  const [league, unlocked, games, players] = await Promise.all([
+    getSnapshotFor(season),
     isUnlocked(),
-    getLeagueConfig(),
-    getGames(),
+    getGames(season),
     getPlayers(),
   ]);
-  if (!league) {
-    return (
-      <div className="space-y-3 rounded-xl border border-dashed border-line p-6 text-center text-muted">
-        <p>League data hasn&apos;t been pulled yet.</p>
-        {unlocked && <SyncButton />}
-      </div>
-    );
-  }
   return (
-    <div className="space-y-8">
-      <Standings league={league} config={config} />
-      <LuckyCharms games={games} players={players} />
-      {league.matrix && <Matrix matrix={league.matrix} config={config} />}
-      {league.weeks && (
-        <LeagueSchedule weeks={league.weeks} matrix={league.matrix} team={config.team} division={config.division} />
+    <div className="space-y-6">
+      <SquareTabs selected={selected} current={current} />
+      {!league ? (
+        <div className="space-y-3 rounded-xl border border-dashed border-line p-6 text-center text-muted">
+          {selected > current ? (
+            <p>Square {selected} hasn&apos;t started yet. Its standings and schedule show up once the league posts them.</p>
+          ) : selected === current ? (
+            <>
+              <p>League data hasn&apos;t been pulled yet.</p>
+              {unlocked && <SyncButton />}
+            </>
+          ) : (
+            <p>No league data was saved for Square {selected}.</p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-8">
+          <Standings league={league} config={config} />
+          <LuckyCharms games={games} players={players} />
+          {league.matrix && <Matrix matrix={league.matrix} config={config} />}
+          {league.weeks && (
+            <LeagueSchedule weeks={league.weeks} matrix={league.matrix} team={config.team} division={config.division} />
+          )}
+          {selected === current ? (
+            <SyncFooter league={league} unlocked={unlocked} />
+          ) : (
+            <p className="text-xs text-muted">
+              Final standings{league.asOf ? ` (results as of ${league.asOf})` : ""}, saved from the league sheet.
+            </p>
+          )}
+        </div>
       )}
-      <SyncFooter league={league} unlocked={unlocked} />
     </div>
+  );
+}
+
+function SquareTabs({ selected, current }: { selected: number; current: number }) {
+  return (
+    <nav aria-label="Square" className="flex rounded-lg border border-line p-0.5 text-sm font-semibold">
+      {SQUARES.map((n) => (
+        <Link
+          key={n}
+          href={n === current ? "/league" : `/league?sq=${n}`}
+          aria-current={n === selected ? "page" : undefined}
+          className={`flex-1 rounded-md py-1.5 text-center ${
+            n === selected ? "bg-navy text-white dark:bg-stone-blue" : n > current ? "text-muted/60" : "text-muted"
+          }`}
+        >
+          Square {n}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

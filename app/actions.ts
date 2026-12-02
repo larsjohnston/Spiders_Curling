@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { lock, requireUnlocked, unlock } from "@/lib/auth";
 import { PHOTO_BUCKET, POSITIONS, T, TIMEZONE } from "@/lib/config";
 import { localInputToDate } from "@/lib/time";
-import { getGame, getLeagueConfig, getPlayers } from "@/lib/data";
+import { getGame, getLeagueConfig, getLeagueSnapshotFresh, getPlayers, snapshotKey } from "@/lib/data";
 import { getSubscriptions, sendPush } from "@/lib/push";
 import { availabilityMessage, resultMessage } from "@/lib/reminder";
 import { EXCUSE_MAX } from "@/lib/excuses";
@@ -248,6 +248,13 @@ export async function startSeason(_: SeasonState, form: FormData): Promise<Seaso
     preview = await previewSheet({ ...input, sheetUrl: input.sheetUrl });
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
+  }
+  // Keep the square we're leaving: its standings stay on the League tab.
+  const leaving = await getLeagueSnapshotFresh();
+  if (leaving) {
+    await db()
+      .from(T.league)
+      .upsert({ key: snapshotKey(current.season), data: leaving, updated_at: new Date().toISOString() }, { onConflict: "key" });
   }
   const saved = await db()
     .from(T.league)

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db } from "./db";
 import type { Game, LineupSpot, Player, Result } from "./types";
 import type { LeagueWeek } from "./league";
+import { seasonYear } from "./season";
 import { DEFAULT_LEAGUE, T, type LeagueConfig, type Position } from "./config";
 
 const GAME_SELECT =
@@ -55,11 +56,6 @@ const getAllGames = cache(async (): Promise<Game[]> => {
   return (data as unknown as GameRow[]).map(toGame);
 });
 
-/** The year part of a square's name: "2026/27 2nd Square" → "2026/27". Squares share their year's totals. */
-export function seasonYear(season: string): string {
-  return season.split(/\s+/)[0];
-}
-
 /** Jugs for the whole year (every square so far), so the count carries over when a new square starts. */
 export async function getYearJugs(season?: string): Promise<number> {
   const [games, s] = await Promise.all([getAllGames(), season ?? getLeagueConfig().then((c) => c.season)]);
@@ -105,6 +101,20 @@ export type LeagueSnapshot = {
 export async function getLeagueSnapshot(): Promise<LeagueSnapshot | null> {
   return ((await getLeagueRows()).snapshot as LeagueSnapshot | undefined) ?? null;
 }
+
+/** Where a square's snapshot is archived. The sync keeps the current square's copy fresh. */
+export const snapshotKey = (season: string) => `snapshot:${season}`;
+
+/** A square's standings, grid and schedule: the live one for the current square, else its archive. */
+export const getSnapshotFor = cache(async (season: string): Promise<LeagueSnapshot | null> => {
+  if (season === (await getLeagueConfig()).season) {
+    const live = await getLeagueSnapshot();
+    if (live) return live;
+  }
+  const { data, error } = await db().from(T.league).select("data").eq("key", snapshotKey(season)).maybeSingle();
+  if (error) throw error;
+  return (data?.data as LeagueSnapshot | undefined) ?? null;
+});
 
 /** Same, but straight from the database: for code that runs after a sync in the same request. */
 export async function getLeagueSnapshotFresh(): Promise<LeagueSnapshot | null> {
