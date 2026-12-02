@@ -1,7 +1,7 @@
 import "server-only";
 import { T, type LeagueConfig } from "./config";
 import { db } from "./db";
-import { getGames, getLeagueConfig, getLeagueSnapshot, type LeagueSnapshot } from "./data";
+import { getGames, getLeagueConfig, getLeagueSnapshot, snapshotKey, type LeagueSnapshot } from "./data";
 import { standingsMessage } from "./standings";
 import { guessTabs, parseDivision, parseSchedule, parseTabs, parseWeeks, tabUrl, type LeagueGame } from "./league";
 import { planSync } from "./leagueSync";
@@ -72,7 +72,14 @@ export async function syncLeague(
   };
   const { error } = await db()
     .from(T.league)
-    .upsert({ key: "snapshot", data: snapshot, updated_at: now.toISOString() }, { onConflict: "key" });
+    .upsert(
+      [
+        { key: "snapshot", data: snapshot, updated_at: now.toISOString() },
+        // Also kept per square, so the League tab can show this square after the next one starts.
+        { key: snapshotKey(config.season), data: snapshot, updated_at: now.toISOString() },
+      ],
+      { onConflict: "key" },
+    );
   if (error) throw error;
 
   const moved = standingsMessage(previous?.standings, snapshot.standings, config.team, config.division);
