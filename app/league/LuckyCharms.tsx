@@ -1,30 +1,33 @@
 import type { Game, Player } from "@/lib/types";
-import { charmAndJinx, playerRecords, recordText } from "@/lib/stats";
+import { mvpAndJinx, playerRecords, plusMinus, recordText } from "@/lib/stats";
 import Avatar from "@/components/Avatar";
 
 const heading = "text-sm font-semibold uppercase tracking-wide text-muted";
 
-/** Team record with each player on the ice, plus who's the lucky charm and who's the jinx. */
+/** Team record and plus/minus with each player on the ice, plus who's the MVP and who's the jinx. */
 export default function LuckyCharms({ games, players }: { games: Game[]; players: Player[] }) {
   const rows = playerRecords(games, players);
-  const { charm, jinx } = charmAndJinx(rows);
+  const { mvp, jinx } = mvpAndJinx(rows);
   if (!rows.some((r) => r.games > 0)) return null;
 
   return (
     <section className="space-y-2">
-      <h2 className={heading}>Lucky charms</h2>
-      {(charm || jinx) && (
+      <h2 className={heading}>MVP &amp; Jinx</h2>
+      {(mvp || jinx) && (
         <div className="grid grid-cols-2 gap-2">
-          {charm && (
+          {mvp && (
             <div className="rounded-xl border-2 border-green-600 bg-green-600/10 p-3">
               <div className="flex items-center gap-2">
-                <Avatar player={charm.player} size="sm" />
-                <span className="text-2xl">🍀</span>
+                <Avatar player={mvp.player} size="sm" />
+                <span className="text-2xl">🏆</span>
               </div>
               <div className="mt-1 text-sm font-semibold">
-                {charm.player.name} is the lucky charm
+                {mvp.player.name} is the MVP
               </div>
-              <div className="text-xs text-muted">We&apos;re {recordText(charm)} with him on the ice.</div>
+              <div className="text-xs text-muted">
+                {recordText(mvp)} with him
+                {mvp.scored > 0 && ` · ${plusMinus(mvp.diff)}`}
+              </div>
             </div>
           )}
           {jinx && (
@@ -34,7 +37,10 @@ export default function LuckyCharms({ games, players }: { games: Game[]; players
                 <span className="text-2xl">🪦</span>
               </div>
               <div className="mt-1 text-sm font-semibold">{jinx.player.name} is the jinx</div>
-              <div className="text-xs text-muted">{recordText(jinx)} with him. Just saying.</div>
+              <div className="text-xs text-muted">
+                {recordText(jinx)} with him
+                {jinx.scored > 0 && ` · ${plusMinus(jinx.diff)}`}. Just saying.
+              </div>
             </div>
           )}
         </div>
@@ -42,29 +48,40 @@ export default function LuckyCharms({ games, players }: { games: Game[]; players
       <table className="w-full overflow-hidden rounded-xl border border-line bg-card text-sm">
         <thead className="text-xs text-muted">
           <tr className="border-b border-line">
-            <th className="py-2 pl-4 text-left font-medium">With him playing</th>
-            <th className="w-16 font-medium">Record</th>
-            <th className="w-14 pr-4 text-right font-medium">Win %</th>
+            <th className="py-2 pl-3 text-left font-medium">With him playing</th>
+            <th className="w-14 font-medium">Record</th>
+            <th className="w-10 font-medium">Win%</th>
+            <th className="w-16 font-medium">For–Ag</th>
+            <th className="w-12 pr-3 text-right font-medium">+/−</th>
           </tr>
         </thead>
         <tbody className="tabular-nums">
           {rows.map((r) => (
             <tr key={r.player.id} className="border-b border-line last:border-0">
-              <td className="py-1.5 pl-4">
+              <td className="py-1.5 pl-3">
                 <span className="flex items-center gap-2">
                   <Avatar player={r.player} size="xs" />
                   {r.player.name}
-                  {r === charm && " 🍀"}
+                  {r === mvp && " 🏆"}
                   {r === jinx && " 🪦"}
                 </span>
               </td>
               <td className="text-center">{r.games ? recordText(r) : "–"}</td>
-              <td className="pr-4 text-right">{r.games ? `${Math.round(r.pct * 100)}%` : "–"}</td>
+              <td className="text-center text-muted">{r.games ? `${Math.round(r.pct * 100)}%` : "–"}</td>
+              <td className="text-center text-muted">{r.scored ? `${r.pf}–${r.pa}` : "–"}</td>
+              <td
+                className={`pr-3 text-right font-semibold ${
+                  r.scored && r.diff > 0 ? "text-green-600" : r.scored && r.diff < 0 ? "text-stone-red" : ""
+                }`}
+              >
+                {r.scored ? plusMinus(r.diff) : "–"}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-xs text-muted">Team record in games each guy actually played. Ties count as half a win.</p>
+      <p className="text-xs text-muted">Team record and points for–against in games each guy actually played; +/− is points for minus against.
+        Ties count as half a win. Points only count games with a score entered.</p>
     </section>
   );
 }
