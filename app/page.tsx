@@ -71,7 +71,7 @@ export default async function SchedulePage() {
           </div>
           {jugs > 0 && (
             <div className="text-right">
-              <div className="text-sm text-muted">Jugs this season</div>
+              <div className="text-sm text-muted">Jugulator</div>
               <div className="text-3xl font-bold tabular-nums">🍺 {jugs}</div>
             </div>
           )}
