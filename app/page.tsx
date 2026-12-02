@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getGames, getLeagueConfig, getLeagueSnapshot, getPlayers, leagueRecord } from "@/lib/data";
+import { getGames, getYearJugs, getLeagueConfig, getLeagueSnapshot, getPlayers, leagueRecord } from "@/lib/data";
 import { isUnlocked } from "@/lib/auth";
 import { TIMEZONE } from "@/lib/config";
 import { formatDay, localDateKey, localInputToDate } from "@/lib/time";
@@ -12,8 +12,9 @@ import { scoutingReport } from "@/lib/scouting";
 const GAME_LENGTH_MS = 3 * 60 * 60 * 1000;
 
 export default async function SchedulePage() {
-  const [games, players, unlocked, league, config] = await Promise.all([
+  const [games, yearJugs, players, unlocked, league, config] = await Promise.all([
     getGames(),
+    getYearJugs(),
     getPlayers(),
     isUnlocked(),
     getLeagueSnapshot(),
@@ -39,7 +40,7 @@ export default async function SchedulePage() {
     const r = effectiveResult(g);
     if (r) record[r]++;
   }
-  const jugs = games.reduce((n, g) => n + (g.jugs ?? 0), 0);
+  const jugs = yearJugs;
 
   // Games that haven't started yet with fewer than four people still available.
   const shortGames = upcoming
