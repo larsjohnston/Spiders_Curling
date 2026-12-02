@@ -6,6 +6,7 @@ import { formatDay, localDateKey, localInputToDate } from "@/lib/time";
 import { availableCount, effectiveResult, resultOf, TEAM_SIZE, type Game } from "@/lib/types";
 import GameCard, { RESULT_STYLE } from "@/components/GameCard";
 import BeerBadge from "@/components/BeerBadge";
+import Standings from "@/components/Standings";
 import { scoutingReport } from "@/lib/scouting";
 
 // A game counts as "upcoming" until 3 hours after its start so a game in progress stays on top.
@@ -125,6 +126,8 @@ export default async function SchedulePage() {
           ),
         )}
       </section>
+
+      {league && <Standings league={league} config={config} href="/league" />}
 
       {past.length > 0 && (
         <section className="space-y-2">

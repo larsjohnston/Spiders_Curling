@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { getGames, getLeagueConfig, getPlayers, getSnapshotFor, type LeagueSnapshot } from "@/lib/data";
+import { getLeagueConfig, getPlayers, getSnapshotFor, getYearGames, type LeagueSnapshot } from "@/lib/data";
+import Standings from "@/components/Standings";
 import { SQUARES, squareName, squareNumber } from "@/lib/squares";
+import { seasonYear } from "@/lib/season";
 import { isUnlocked } from "@/lib/auth";
 import { TIMEZONE, type LeagueConfig } from "@/lib/config";
 import { RESULT_STYLE } from "@/components/GameCard";
@@ -19,14 +21,16 @@ export default async function LeaguePage({ searchParams }: PageProps<"/league">)
   const selected = (SQUARES as readonly number[]).includes(asked) ? asked : current;
   const season = selected === current ? config.season : squareName(config.season, selected);
 
-  const [league, unlocked, games, players] = await Promise.all([
+  const [league, unlocked, yearGames, players] = await Promise.all([
     getSnapshotFor(season),
     isUnlocked(),
-    getGames(season),
+    getYearGames(config.season),
     getPlayers(),
   ]);
   return (
     <div className="space-y-6">
+      {/* Player stats are a running total for the whole year; the tabs below are per square. */}
+      <LuckyCharms games={yearGames} players={players} year={seasonYear(config.season)} />
       <SquareTabs selected={selected} current={current} />
       {!league ? (
         <div className="space-y-3 rounded-xl border border-dashed border-line p-6 text-center text-muted">
@@ -44,7 +48,6 @@ export default async function LeaguePage({ searchParams }: PageProps<"/league">)
       ) : (
         <div className="space-y-8">
           <Standings league={league} config={config} />
-          <LuckyCharms games={games} players={players} />
           {league.matrix && <Matrix matrix={league.matrix} config={config} />}
           {league.weeks && (
             <LeagueSchedule weeks={league.weeks} matrix={league.matrix} team={config.team} division={config.division} />
@@ -78,44 +81,6 @@ function SquareTabs({ selected, current }: { selected: number; current: number }
         </Link>
       ))}
     </nav>
-  );
-}
-
-function Standings({ league, config }: { league: LeagueSnapshot; config: LeagueConfig }) {
-  const display = (team: string) => (team === config.team ? "Spiders" : team);
-  return (
-    <section className="space-y-2">
-      <h2 className={heading}>Division {config.division} standings</h2>
-      <table className="w-full overflow-hidden rounded-xl border border-line bg-card text-sm">
-        <thead className="text-xs text-muted">
-          <tr className="border-b border-line">
-            <th className="py-2 pl-4 text-left font-medium">Team</th>
-            <th className="w-9 font-medium">W</th>
-            <th className="w-9 font-medium">L</th>
-            <th className="w-9 font-medium">T</th>
-            <th className="w-12 pr-4 text-right font-medium">Pts</th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {league.standings.map((t, i) => (
-            <tr
-              key={t.team}
-              className={`border-b border-line last:border-0 ${t.team === config.team ? "bg-stone-blue/10 font-semibold" : ""}`}
-            >
-              <td className="py-2 pl-4">
-                <span className="mr-2 inline-block w-4 text-muted">{i + 1}</span>
-                {display(t.team)}
-              </td>
-              <td className="text-center">{t.wins}</td>
-              <td className="text-center">{t.losses}</td>
-              <td className="text-center">{t.ties}</td>
-              <td className="pr-4 text-right">{t.points}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-xs text-muted">Win 10 · Tie 6 · Loss 2 pts</p>
-    </section>
   );
 }
 

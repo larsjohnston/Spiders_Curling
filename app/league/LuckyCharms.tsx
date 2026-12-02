@@ -5,14 +5,14 @@ import Avatar from "@/components/Avatar";
 const heading = "text-sm font-semibold uppercase tracking-wide text-muted";
 
 /** Team record and plus/minus with each player on the ice, plus who's the MVP and who's the jinx. */
-export default function LuckyCharms({ games, players }: { games: Game[]; players: Player[] }) {
+export default function LuckyCharms({ games, players, year }: { games: Game[]; players: Player[]; year: string }) {
   const rows = playerRecords(games, players);
   const { mvp, jinx } = mvpAndJinx(rows);
   if (!rows.some((r) => r.games > 0)) return null;
 
   return (
     <section className="space-y-2">
-      <h2 className={heading}>MVP &amp; Jinx</h2>
+      <h2 className={heading}>MVP &amp; Jinx · {year} season</h2>
       {(mvp || jinx) && (
         <div className="grid grid-cols-2 gap-2">
           {mvp && (
@@ -80,8 +80,8 @@ export default function LuckyCharms({ games, players }: { games: Game[]; players
           ))}
         </tbody>
       </table>
-      <p className="text-xs text-muted">Team record and points for–against in games each guy actually played; +/− is points for minus against.
-        Ties count as half a win. Points only count games with a score entered.</p>
+      <p className="text-xs text-muted">Running total for the whole {year} season, every square. Team record and points for–against in games each guy
+        actually played; +/− is points for minus against. Ties count as half a win. Points only count games with a score entered.</p>
     </section>
   );
 }
