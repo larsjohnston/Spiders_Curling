@@ -55,6 +55,18 @@ const getAllGames = cache(async (): Promise<Game[]> => {
   return (data as unknown as GameRow[]).map(toGame);
 });
 
+/** The year part of a square's name: "2026/27 2nd Square" → "2026/27". Squares share their year's totals. */
+export function seasonYear(season: string): string {
+  return season.split(/\s+/)[0];
+}
+
+/** Jugs for the whole year (every square so far), so the count carries over when a new square starts. */
+export async function getYearJugs(season?: string): Promise<number> {
+  const [games, s] = await Promise.all([getAllGames(), season ?? getLeagueConfig().then((c) => c.season)]);
+  const year = seasonYear(s);
+  return games.filter((g) => seasonYear(g.season) === year).reduce((n, g) => n + (g.jugs ?? 0), 0);
+}
+
 /** This season's games (or another season's, by name). */
 export async function getGames(season?: string): Promise<Game[]> {
   const [games, s] = await Promise.all([getAllGames(), season ?? getLeagueConfig().then((c) => c.season)]);
