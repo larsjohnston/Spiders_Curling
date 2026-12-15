@@ -42,9 +42,9 @@ export function reminderMessage(
   return { title: `Tomorrow ${time} vs ${game.opponent}${record}`, body: parts.join(" · ") };
 }
 
-/** Team-wide push when a player opts out of (or back into) a game the manager has set a lineup for. */
+/** Team-wide push when a player backs out of (or back into) an upcoming game. */
 export function availabilityMessage(
-  game: Pick<Game, "starts_at" | "opponent" | "lineup">,
+  game: Pick<Game, "starts_at" | "opponent">,
   player: { id: string; name: string },
   away: boolean,
   available: number,
@@ -53,15 +53,16 @@ export function availabilityMessage(
 ): PushText {
   const start = new Date(game.starts_at);
   const when = `${formatDay(start, TIMEZONE)} ${formatTime(start, TIMEZONE)} vs ${game.opponent}`;
-  const starter = game.lineup.some((s) => s.player.id === player.id);
-  const parts = [`${available} of ${rosterSize} available`];
-  if (away && excuse) parts.unshift(`"${excuse}"`);
-  if (away && starter) parts.push("was in the lineup, needs a sub");
+  const count = `${available} of ${rosterSize} available`;
+  if (away) {
+    return {
+      title: `${player.name} backed out: ${when}`,
+      body: ["Need a sub", excuse ? `"${excuse}"` : null, count].filter(Boolean).join(" · "),
+    };
+  }
+  const parts = [count];
   if (available < TEAM_SIZE) parts.push(`short-handed (need ${TEAM_SIZE})`);
-  return {
-    title: away ? `${player.name} can't make it: ${when}` : `${player.name} is back in: ${when}`,
-    body: parts.join(" · "),
-  };
+  return { title: `${player.name} is back in: ${when}`, body: parts.join(" · ") };
 }
 
 const STORY_PUSH_LIMIT = 180;
