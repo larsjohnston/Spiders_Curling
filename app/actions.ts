@@ -301,9 +301,9 @@ export async function setAway(
     : await db().from(T.away).delete().eq("game_id", gameId).eq("player_id", playerId);
   if (error) return { error: error.message };
 
-  // Once the manager has set a lineup, the whole team hears about changes (except the person who made it).
+  // The whole team hears about it (except the person who made it), so someone can grab a sub.
   const player = players.find((p) => p.id === playerId);
-  if (player && game.lineup.length > 0 && new Date(game.starts_at).getTime() > Date.now()) {
+  if (player && new Date(game.starts_at).getTime() > Date.now()) {
     const after = { ...game, away: away ? [...game.away, playerId] : game.away.filter((id) => id !== playerId) };
     const message = {
       ...availabilityMessage(game, player, away, availableCount(after, players), players.length, why),

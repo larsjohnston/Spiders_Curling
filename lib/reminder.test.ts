@@ -94,25 +94,27 @@ describe("availabilityMessage", () => {
     ],
   };
 
-  it("flags a starter dropping out and a short-handed team", () => {
+  it("says who backed out and that we need a sub", () => {
     expect(availabilityMessage(g, { id: "e", name: "Egg" }, true, 3, 6)).toEqual({
-      title: "Egg can't make it: Tue, Oct 20 6:45pm vs Kuzma, C.",
-      body: "3 of 6 available · was in the lineup, needs a sub · short-handed (need 4)",
+      title: "Egg backed out: Tue, Oct 20 6:45pm vs Kuzma, C.",
+      body: "Need a sub · 3 of 6 available",
     });
   });
 
-  it("leads with the excuse when there is one", () => {
+  it("includes the excuse when there is one", () => {
     expect(availabilityMessage(g, { id: "t", name: "Tup" }, true, 5, 6, "🐱 Wife said no. I'm a pussy.").body).toBe(
-      `"🐱 Wife said no. I'm a pussy." · 5 of 6 available`,
+      `Need a sub · "🐱 Wife said no. I'm a pussy." · 5 of 6 available`,
     );
   });
 
-  it("keeps it short for a sub, and for coming back in", () => {
-    expect(availabilityMessage(g, { id: "t", name: "Tup" }, true, 5, 6).body).toBe("5 of 6 available");
+  it("keeps it short for coming back in, and flags short-handed", () => {
     expect(availabilityMessage(g, { id: "t", name: "Tup" }, false, 6, 6)).toEqual({
       title: "Tup is back in: Tue, Oct 20 6:45pm vs Kuzma, C.",
       body: "6 of 6 available",
     });
+    expect(availabilityMessage(g, { id: "t", name: "Tup" }, false, 3, 6).body).toBe(
+      "3 of 6 available · short-handed (need 4)",
+    );
   });
 });
 
